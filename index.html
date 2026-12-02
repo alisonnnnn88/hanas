@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HanaS Speaking Study｜四題問題導向分析</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-app: #f3f4f6;
+            --bg-panel: #ffffff;
+            --bg-subtle: #f9fafb;
+            --ink-main: #111827;
+            --ink-muted: #6b7280;
+            --line: #e5e7eb;
+            --blue: #2563eb;
+            --rose: #e11d48;
+            --dark: #18181b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; }
+
+        html, body {
+            background: var(--bg-app);
+            color: var(--ink-main);
+            font-size: 13.5px;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* 頂部精簡工具列 */
+        .top-header {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--line);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+        .brand-title { font-size: 17px; font-weight: 800; color: var(--ink-main); white-space: nowrap; }
+        .brand-sub { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+        .btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink-main);
+            white-space: nowrap;
+        }
+        .btn:hover { background: #f3f4f6; }
+        .btn-dark { background: var(--dark); color: #fff; border-color: var(--dark); }
+        .btn-dark:hover { background: #27272a; }
+
+        select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            font-size: 12px;
+            background: #fff;
+            color: var(--ink-main);
+        }
+
+        input[type="file"] { display: none; }
+
+        .date-pills { display: flex; gap: 6px; }
+        .date-pill {
+            background: var(--bg-subtle);
+            border: 1px solid var(--line);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink-muted);
+            white-space: nowrap;
+        }
+
+        /* 主版面：左側 Q1~Q4 導覽 + 中央分析區 + 右側結論卡 */
+        .layout {
+            width: 100%;
+            max-width: 1440px;
+            margin: 14px auto 32px auto;
+            padding: 0 18px;
+            display: grid;
+            grid-template-columns: 265px minmax(0, 1fr) 300px;
+            gap: 14px;
+            align-items: start;
+        }
+
+        .layout > * { min-width: 0; }
+
+        @media (max-width: 1080px) {
+            .layout { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 14px;
+            min-width: 0;
+        }
+
+        /* 左側 4 個問題導覽按鈕 */
+        .nav-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .q-nav-btn {
+            width: 100%;
+            text-align: left;
+            padding: 11px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg-subtle);
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: all 0.15s;
+            display: block;
+        }
+
+        .q-nav-btn:last-child { margin-bottom: 0; }
+        .q-nav-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .q-nav-btn.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+        .q-nav-code { font-size: 11px; font-weight: 800; opacity: 0.75; display: block; margin-bottom: 2px; }
+        .q-nav-title { font-size: 12.5px; font-weight: 700; line-height: 1.35; display: block; }
+        .q-nav-desc { font-size: 11px; opacity: 0.78; margin-top: 3px; display: block; }
+
+        /* 中央主畫面標頭與區塊 */
+        .main-q-head {
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .main-q-kicker { color: var(--rose); font-weight: 800; font-size: 12px; letter-spacing: 0.04em; }
+        .main-q-title { font-size: 18px; font-weight: 800; color: var(--ink-main); margin: 2px 0; }
+        .main-q-sub { font-size: 12px; color: var(--ink-muted); }
+
+        .view-block {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            background: #fff;
+            min-width: 0;
+        }
+
+        .vb-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .vb-title { font-size: 13.5px; font-weight: 700; color: var(--ink-main); }
+        .vb-meta { font-size: 11.5px; color: var(--ink-muted); }
+
+        .chart-frame { position: relative; height: 245px; width: 100%; min-width: 0; }
+
+        /* 三日並排 */
+        .three-day-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 820px) { .three-day-grid { grid-template-columns: minmax(0, 1fr); } }
+
+        .day-box {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 9px 11px;
+            background: var(--bg-subtle);
+            min-width: 0;
+        }
+
+        .day-box-head {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 5px;
+            margin-bottom: 6px;
+            font-weight: 700;
+            font-size: 12.5px;
+        }
+
+        .code-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11.5px;
+            padding: 3px 0;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+        .code-row:last-child { border-bottom: none; }
+
+        /* 分數按鈕與描述摘要 */
+        .score-btn-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .score-pill-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #334155;
+        }
+        .score-pill-btn:hover { background: #eff6ff; }
+        .score-pill-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+        .profile-banner {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid var(--blue);
+            border-radius: 6px;
+            padding: 8px 11px;
+            margin-bottom: 10px;
+        }
+        .profile-title { font-weight: 700; font-size: 12.5px; color: #1e3a8a; }
+        .profile-desc { font-size: 12px; color: #475569; margin-top: 2px; }
+
+        /* 圓餅圖網格 */
+        .pie-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+        @media (max-width: 820px) { .pie-grid { grid-template-columns: minmax(0, 1fr); } }
+
+        .pie-card {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px 10px;
+            background: var(--bg-subtle);
+            min-width: 0;
+        }
+        .pie-card-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .pie-canvas-wrap { position: relative; height: 170px; width: 100%; }
+
+        /* 圓餅圖下方：各日期對應的同學回答 */
+        .score-responses-section {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--line);
+        }
+        .score-responses-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink-main);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .resp-date-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (max-width: 820px) { .resp-date-grid { grid-template-columns: minmax(0, 1fr); } }
+
+        .resp-date-col {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px 10px;
+            background: var(--bg-subtle);
+            max-height: 240px;
+            overflow-y: auto;
+            min-width: 0;
+        }
+        .resp-date-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            padding-bottom: 5px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            background: var(--bg-subtle);
+        }
+        .resp-item {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            font-size: 11.5px;
+            color: #1f2937;
+            word-break: break-word;
+        }
+        .resp-item:last-child { margin-bottom: 0; }
+        .resp-who { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; margin-bottom: 2px; }
+
+        /* 分級矩陣 */
+        .matrix-wrap { overflow-x: auto; max-height: 360px; }
+        table.m-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+        table.m-table th, table.m-table td { border: 1px solid var(--line); padding: 6px; }
+        table.m-table th { background: var(--bg-subtle); position: sticky; top: 0; }
+        table.m-table td.name-cell { text-align: left; background: #fff; white-space: nowrap; font-weight: 600; }
+        table.m-table tr.highlight-row td.name-cell { background: #eff6ff; color: #1d4ed8; }
+
+        /* 右側結論卡 */
+        .conclusion-card {
+            border: 1px solid #f5c2d1;
+            background: #fffafb;
+            border-radius: 10px;
+            padding: 14px;
+            position: sticky;
+            top: 64px;
+        }
+        .conclusion-kicker { font-size: 10.5px; font-weight: 700; color: var(--rose); text-transform: uppercase; margin-bottom: 4px; }
+        .conclusion-headline { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    </style>
+</head>
+<body>
+
+<!-- 頂部工具列 -->
+<header class="top-header">
+    <div class="brand-group">
+        <span class="brand-title">HanaS Speaking Study</span>
+        <span class="brand-sub">口說進步計畫表單分析（日期以時間戳記為準）</span>
+    </div>
+
+    <div class="toolbar">
+        <div class="date-pills">
+            <span class="date-pill" id="pill-11-25">11/25: 0 筆</span>
+            <span class="date-pill" id="pill-12-02">12/02: 0 筆</span>
+            <span class="date-pill" id="pill-12-09">12/09: 0 筆</span>
+        </div>
+        <button type="button" class="btn" onclick="loadSampleData()">載入範例</button>
+        <label class="btn btn-dark">
+            匯入 CSV / Excel
+            <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" onchange="handleFileUpload(event)">
+        </label>
+        <select id="studentSelect" onchange="renderWorkspace()" disabled>
+            <option value="ALL">全班彙整</option>
+        </select>
+    </div>
+</header>
+
+<!-- 主三欄工作區 -->
+<div class="layout">
+    <!-- 左側：只留 4 個問題（Q1～Q4） -->
+    <aside class="panel">
+        <div class="nav-header">
+            <span>分析問題</span>
+            <span style="font-size:11px; color:var(--ink-muted); font-weight:400;">點選切換</span>
+        </div>
+        <div id="sidebarQuestions"></div>
+    </aside>
+
+    <!-- 中央：當前問題的圖表與分日統計 -->
+    <main class="panel" id="mainWorkspace"></main>
+
+    <!-- 右側：結論卡 -->
+    <aside class="panel">
+        <div class="conclusion-card">
+            <div class="conclusion-kicker" id="concKicker">Conclusion · Q1</div>
+            <div class="conclusion-headline" id="concHeadline">尚未載入資料</div>
+            <p id="concBody" style="font-size:12.5px; color:#374151;">請匯入 CSV 或 Excel 檔案，或點選「載入範例」檢視各題圖表與分析。</p>
+        </div>
+    </aside>
+</div>
+
+<script>
+    const DATES = ['11/25', '12/02', '12/09'];
+    let activeQ = 'Q1';
+    let selectedScoreBand = '7-8';
+    let records = [];
+    let chartInstances = [];
+    let pieChartInstances = [];
+
+    const QUESTIONS = [
+        {
+            q: 'Q1',
+            kicker: 'Q1 · 開口前自信與錄音狀況',
+            title: '開口前自信如何變化？錄音卡在哪些地方？',
+            desc: '2-1 自信分數比例與 2-2 錄音狀況主題分佈',
+            sub: '檢視 2-2 錄音狀況主題長條圖與 2-1 自信分數比例圓餅圖及對應回答（依日期分開）'
+        },
+        {
+            q: 'Q2',
+            kicker: 'Q2 · 生成圖落差與修正改變',
+            title: 'R1 生成圖落差在哪？R2 做了什麼改變？',
+            desc: '3-2 見圖感想與 3-3 Round 1 到 Round 2 改變主題',
+            sub: '對照 3-3 Round 1 到 Round 2 的改變主題與 3-2 見圖感想分佈（依時間戳記分日）'
+        },
+        {
+            q: 'Q3',
+            kicker: 'Q3 · 改進策略與進步評估',
+            title: '下次改進策略是什麼？整體有更進步嗎？',
+            desc: '4-2 改進策略主題、4-3 進步評估與 4-1 滿意度比例',
+            sub: '統計 4-2 改進策略主題、4-3 進步評估與 4-1 滿意度分數圓餅圖及對應回答'
+        },
+        {
+            q: 'Q4',
+            kicker: 'Q4 · Round 1 到 Round 2 轉折趨勢',
+            title: 'Round 1 到 Round 2 的轉折趨勢如何？',
+            desc: '練習前後分數轉折折線圖與全班三週分級矩陣',
+            sub: '追蹤「2-1（Round 1 開口前自信）→ 4-1（Round 2 完成後滿意）」轉折與全班三週矩陣'
+        }
+    ];
+
+    const P2_SCORE_PROFILES = {
+        '1-3': { label: '1～3 分（高度焦慮／詞彙中斷型）', pattern: '2-2 多出現腦袋空白、結巴停頓久、想不到替代詞或誤講禁詞。' },
+        '4-6': { label: '4～6 分（緊張猶豫／認知負荷型）', pattern: '2-2 多為避開禁詞而停頓思考，或特定關鍵字／替代詞想不出來。' },
+        '7-8': { label: '7～8 分（穩定輸出／微調卡關型）', pattern: '多數填「無／大致順利」；若有狀況，多屬單一單字缺口或時態/連接詞微調。' },
+        '9-10': { label: '9～10 分（高度掌控／細節檢視型）', pattern: '2-2 多為「無」，少數提及漏講小動作或語音辨識誤差。' }
+    };
+
+    const P4_SCORE_PROFILES = {
+        '1-4': { label: '1～4 分（低滿意度／受挫調整期）', pattern: '4-2 策略偏基礎補強（背單字、先想替代詞、換安靜環境）；4-3 多為差不多或未明顯進步。' },
+        '5-6': { label: '5～6 分（中度滿意／方向摸索期）', pattern: '4-2 多提放慢語速、多想一下或補周邊事物；4-3 看法較分歧。' },
+        '7-8': { label: '7～8 分（高滿意度／具體策略執行期）', pattern: '4-2 策略較具體（30 秒抓重點、放慢咬字、特徵/動作替代）；4-3 多肯定有進步。' },
+        '9-10': { label: '9～10 分（極高滿意度／後設反思深化期）', pattern: '4-2 常見多步驟架構策略，並能具體舉例說明 R2 改進與還原度。' }
+    };
+
+    const THEME_MAP = {
+        '22': {
+            '禁用詞與繞字卡關': '禁用詞／繞字卡關',
+            '詞彙檢索與替代詞困難': '詞彙／替代詞困難',
+            '流暢度與時間壓力': '流暢／停頓／時間',
+            '發音辨識與環境干擾': '發音／辨識／環境',
+            '文法與句型組織': '文法／句型組織',
+            '畫面細節與任務理解': '細節／任務理解',
+            '無特殊狀況': '無特殊狀況',
+            '其他狀況': '其他狀況'
+        },
+        '32': {
+            '語音辨識誤判與發音落差': '辨識誤判／發音',
+            '細節遺漏與描述不夠精準': '細節遺漏／籠統',
+            '畫面還原度佳與符合預期': '還原度佳／符合',
+            '受限於禁詞與規則調整': '禁詞／規則限制',
+            '無明顯落差': '無明顯落差',
+            '其他感受': '其他感受'
+        },
+        '33': {
+            '增加細節與提升精準度': '增加細節／精準',
+            '善用替代詞與AI回饋': '替代詞／回饋',
+            '提升流暢度發音與心態': '流暢／發音／心態',
+            '改變有限': '改變有限',
+            '其他改變': '其他改變'
+        },
+        '42': {
+            '事前規劃架構與善用回饋': '規劃／架構／回饋',
+            '強化畫面細節與情境描述': '畫面細節／情境',
+            '擴充詞彙與改述能力': '詞彙／改述能力',
+            '優化發音語速與錄音環境': '發音／語速／環境',
+            '尚未形成具體策略': '尚未形成具體策略',
+            '其他策略': '其他策略'
+        }
+    };
+
+    function classify22(text) {
+        const t = String(text || '').trim();
+        if (!t || ['無', '沒有', '沒', '沒有特別', '妹', '忘記了，應該沒有。不過我發現我有些字沒有加s之類的，ASR會自己幫我加，不知道算不算優點，但單論情境生圖之類的，那就無所謂了'].includes(t)) return ['無特殊狀況'];
+        const list = [];
+        if (['違禁詞', '禁詞', '禁止', '不能用', '不能講', 'restriction word', '不能說'].some(k => t.includes(k))) list.push('禁用詞與繞字卡關');
+        if (['單字', '詞彙', '字詞', '想不到', '忘詞', '想不起來', '怎麼說', '怎麼講', '怎麼表達', '不知道', '翻譯', '形容', '替換', '取代', '代替'].some(k => t.includes(k))) list.push('詞彙檢索與替代詞困難');
+        if (['空白', '卡', '停頓', '結巴', '猶豫', '語助詞', '自我修正', '思考', '時間', '來不及', '太快', '講不完', '空檔'].some(k => t.includes(k))) list.push('流暢度與時間壓力');
+        if (['發音', '聽錯', '辨識', '連音', '咬字', '小聲', '吵', '環境', '網路', '藍牙', '收不到', '音訊'].some(k => t.includes(k))) list.push('發音辨識與環境干擾');
+        if (['文法', '現在式', '過去式', '句子', '順序'].some(k => t.includes(k))) list.push('文法與句型組織');
+        if (['細節', '動作', '表情', '漏掉', '忽略', '圖片', '一張一張'].some(k => t.includes(k))) list.push('畫面細節與任務理解');
+        return list.length ? list : ['其他狀況'];
+    }
+
+    function classify32(text) {
+        const t = String(text || '').trim();
+        if (!t || ['無', '沒有', '沒有甚麼特別的發現', '好好笑', '看的時候想法很多，真的要說的時候腦袋空白', '第一次要思考的時候會花比較久的時間，可能沒辦法完整的表達出來。'].includes(t)) return ['無明顯落差'];
+        const list = [];
+        if (['聽成', '發音', '咬字', '念不清楚', '辨識', '聽錯', '說成', '小聲', '吵', '雜音', '環境音', '音訊', '變成', '誤會', '誤判', '貓', '狗', '橋', '燒', '豬'].some(k => t.includes(k))) list.push('語音辨識誤判與發音落差');
+        if (['細節', '沒描述', '沒提到', '忘記', '少說', '漏', '沒有說出', '多了一張', '少了', '六張', '格數', '順序', '表情', '穿著', '制服', '地點', '背景', '警察', '打氣筒', '輪胎'].some(k => t.includes(k))) list.push('細節遺漏與描述不夠精準');
+        if (['像', '準', '符合', '接近', '差不多', '順利', '驚喜', '聰明', '理解'].some(k => t.includes(k))) list.push('畫面還原度佳與符合預期');
+        if (['禁用', '不能提到', '不能講', '違禁', '限制', '替代詞'].some(k => t.includes(k))) list.push('受限於禁詞與規則調整');
+        return list.length ? list : ['其他感受'];
+    }
+
+    function classify33(text) {
+        const t = String(text || '').trim();
+        if (!t || ['沒有', '沒有太大的改變 詞彙儲備不夠', '還好', '發現要一次描述三張圖'].includes(t)) return ['改變有限'];
+        const list = [];
+        if (['細節', '精準', '具體', '完整', '更清楚', '豐富', '物品', '動作', '背景', '情緒', '穿著', '梯子', '地點', '情境'].some(k => t.includes(k))) list.push('增加細節與提升精準度');
+        if (['替代', '換句話說', '詞彙', '字詞', '單字', '用詞', '描述功能', '繞過', '禁詞', '提示', '建議'].some(k => t.includes(k))) list.push('善用替代詞與AI回饋');
+        if (['發音', '念得更清楚', '咬字', '口齒', '流暢', '順暢', '停頓', '急迫', '自信', '抗拒', '順序', '句型'].some(k => t.includes(k))) list.push('提升流暢度發音與心態');
+        return list.length ? list : ['其他改變'];
+    }
+
+    function classify42(text) {
+        const t = String(text || '').trim();
+        if (!t || ['不知道', '目前沒想到', '呃......', '我覺得已經很好了', '保持平常心，繼續努力！', '先了解題目要什麼'].includes(t)) return ['尚未形成具體策略'];
+        const list = [];
+        if (['30秒', '先想', '預先', '準備時間', '架構', '順序', '列點', '構思', '觀察', '略讀', '回饋', '建議'].some(k => t.includes(k))) list.push('事前規劃架構與善用回饋');
+        if (['細節', '動作', '情境', '背景', '表情', '周邊', '描述', '完整', '精準'].some(k => t.includes(k))) list.push('強化畫面細節與情境描述');
+        if (['替代', '換句話說', '同義', '單字', '詞彙', '形容詞', '動詞', '句型', '文法', '造句'].some(k => t.includes(k))) list.push('擴充詞彙與改述能力');
+        if (['發音', '語速', '慢', '清楚', '咬字', '大聲', '設備', '安靜', '練習'].some(k => t.includes(k))) list.push('優化發音語速與錄音環境');
+        return list.length ? list : ['其他策略'];
+    }
+
+    function isClearlyImproved(text) {
+        const t = String(text || '').trim();
+        if (!t) return false;
+        if (['差不多', '持平', '還行', '還好', '差異不大', '感覺差不多', '無', '差不多謝謝'].some(k => t.includes(k))) return false;
+        if (['沒有', '退步', '看不太出', '沒有那麼準確'].some(k => t.includes(k))) {
+            return t.startsWith('有') || t.includes('有明顯進步') || t.includes('有比上次進步');
+        }
+        return ['有', '進步', '精確', '流暢', '順暢', '更清楚', '更習慣', '更知道'].some(k => t.includes(k));
+    }
+
+    function dateFromTs(rawTs) {
+        if (!rawTs) return null;
+        if (typeof rawTs === 'number' && rawTs > 40000) {
+            const d = new Date((rawTs - 25569) * 86400 * 1000);
+            return `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+        }
+        const m = String(rawTs).trim().match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+        return m ? `${String(m[2]).padStart(2, '0')}/${String(m[3]).padStart(2, '0')}` : null;
+    }
+
+    function mapRow(row) {
+        const keys = Object.keys(row);
+        const pick = (pats) => {
+            const k = keys.find(key => pats.some(p => key.toLowerCase().includes(p)));
+            return k ? row[k] : '';
+        };
+        const d = dateFromTs(pick(['時間戳記', 'timestamp']));
+        const h = parseFloat(pick(['2-1', '心情', 'confident']));
+        const s = parseFloat(pick(['4-1', '幾分', 'rate your performance']));
+        const i22 = String(pick(['2-2', '發生什麼狀況'])).trim();
+        const i32 = String(pick(['3-2', '感想'])).trim();
+        const i33 = String(pick(['3-3', '最大的改變'])).trim();
+        const i42 = String(pick(['4-2', '改進策略'])).trim();
+        const i43 = String(pick(['4-3', '更進步'])).trim();
+
+        return {
+            date: d,
+            studentId: String(pick(['學號', 'student id'])).trim(),
+            name: String(pick(['姓名', 'name'])).trim(),
+            p2_heart: isNaN(h) ? NaN : h,
+            p4_sat: isNaN(s) ? NaN : s,
+            i22, i32, i33, i42, i43,
+            t22: classify22(i22),
+            t32: classify32(i32),
+            t33: classify33(i33),
+            t42: classify42(i42),
+            improved: isClearlyImproved(i43)
+        };
+    }
+
+    function handleFileUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            records = rows.map(mapRow).filter(r => DATES.includes(r.date));
+            populateStudents();
+            renderWorkspace();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function populateStudents() {
+        const sel = document.getElementById('studentSelect');
+        sel.innerHTML = '<option value="ALL">全班彙整</option>';
+        const map = new Map();
+        records.forEach(r => {
+            const k = `${r.studentId}|${r.name}`;
+            if ((r.studentId || r.name) && !map.has(k)) map.set(k, `${r.studentId} ${r.name}`.trim());
+        });
+        map.forEach((lbl, k) => {
+            const op = document.createElement('option');
+            op.value = k;
+            op.textContent = lbl;
+            sel.appendChild(op);
+        });
+        sel.disabled = false;
+    }
+
+    function renderSidebarQuestions() {
+        const container = document.getElementById('sidebarQuestions');
+        container.innerHTML = QUESTIONS.map(item => `
+            <button type="button" class="q-nav-btn ${activeQ === item.q ? 'active' : ''}" onclick="selectQuestion('${item.q}')">
+                <span class="q-nav-code">${item.q}</span>
+                <span class="q-nav-title">${item.title}</span>
+                <span class="q-nav-desc">${item.desc}</span>
+            </button>
+        `).join('');
+    }
+
+    function selectQuestion(qCode) {
+        activeQ = qCode;
+        selectedScoreBand = '7-8';
+        renderSidebarQuestions();
+        renderWorkspace();
+    }
+
+    function getFiltered() {
+        const st = document.getElementById('studentSelect').value;
+        return st === 'ALL' ? records : records.filter(r => `${r.studentId}|${r.name}` === st);
+    }
+
+    function countThemes(recs, topic) {
+        const map = THEME_MAP[topic];
+        const out = {};
+        Object.keys(map).forEach(k => out[k] = 0);
+        recs.forEach(r => {
+            (r[`t${topic}`] || []).forEach(k => { if (out[k] !== undefined) out[k]++; });
+        });
+        return out;
+    }
+
+    function meanField(recs, field) {
+        const vals = recs.map(r => r[field]).filter(v => !isNaN(v));
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+    }
+
+    function destroyAllCharts() {
+        chartInstances.forEach(c => c.destroy());
+        chartInstances = [];
+        destroyPieCharts();
+    }
+
+    function destroyPieCharts() {
+        pieChartInstances.forEach(c => c.destroy());
+        pieChartInstances = [];
+    }
+
+    function renderWorkspace() {
+        destroyAllCharts();
+        const filtered = getFiltered();
+
+        DATES.forEach(d => {
+            const cnt = filtered.filter(r => r.date === d).length;
+            document.getElementById(`pill-${d.replace('/', '-')}`).textContent = `${d}: ${cnt} 筆`;
+        });
+
+        const qObj = QUESTIONS.find(x => x.q === activeQ);
+        const main = document.getElementById('mainWorkspace');
+
+        let bodyHtml = `
+            <div class="main-q-head">
+                <div class="main-q-kicker">${qObj.kicker}</div>
+                <h1 class="main-q-title">${qObj.title}</h1>
+                <div class="main-q-sub">${qObj.sub}</div>
+            </div>
+        `;
+
+        if (activeQ === 'Q1') {
+            bodyHtml += `
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">2-2 錄音狀況分佈與各日統計</span>
+                        <span class="vb-meta">11/25 · 12/02 · 12/09</span>
+                    </div>
+                    <div class="chart-frame"><canvas id="chart-q1-bar"></canvas></div>
+                    <div class="three-day-grid" id="stats-q1"></div>
+                </div>
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">2-1 自信分數比例圓餅圖與對應回答（依日期分開）</span>
+                        <span class="vb-meta">點選分數區間查看比例與回答</span>
+                    </div>
+                    <div id="mapper-q1"></div>
+                </div>
+            `;
+        } else if (activeQ === 'Q2') {
+            bodyHtml += `
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">3-3 Round 1 到 Round 2 改變主題分佈</span>
+                        <span class="vb-meta">11/25 · 12/02 · 12/09</span>
+                    </div>
+                    <div class="chart-frame"><canvas id="chart-q2-33"></canvas></div>
+                    <div class="three-day-grid" id="stats-q2"></div>
+                </div>
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">3-2 看到 Round 1 生成圖感想分佈</span>
+                        <span class="vb-meta">11/25 · 12/02 · 12/09</span>
+                    </div>
+                    <div class="chart-frame"><canvas id="chart-q2-32"></canvas></div>
+                </div>
+            `;
+        } else if (activeQ === 'Q3') {
+            bodyHtml += `
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">4-2 下次改進策略分佈與進步評估統計</span>
+                        <span class="vb-meta">11/25 · 12/02 · 12/09</span>
+                    </div>
+                    <div class="chart-frame"><canvas id="chart-q3-bar"></canvas></div>
+                    <div class="three-day-grid" id="stats-q3"></div>
+                </div>
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">4-1 滿意度分數比例圓餅圖與對應策略回答（依日期分開）</span>
+                        <span class="vb-meta">點選分數區間查看比例與回答</span>
+                    </div>
+                    <div id="mapper-q3"></div>
+                </div>
+            `;
+        } else if (activeQ === 'Q4') {
+            bodyHtml += `
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">Round 1 開口前自信（2-1）→ Round 2 完成後滿意（4-1）轉折圖</span>
+                        <span class="vb-meta">11/25 · 12/02 · 12/09</span>
+                    </div>
+                    <div class="chart-frame"><canvas id="chart-q4-slope"></canvas></div>
+                    <div class="three-day-grid" id="stats-q4"></div>
+                </div>
+                <div class="view-block">
+                    <div class="vb-head">
+                        <span class="vb-title">全班三週分數分級矩陣</span>
+                        <span class="vb-meta">低分（焦慮／不滿意）→ 高分（自信／滿意）</span>
+                    </div>
+                    <div class="matrix-wrap" id="matrixWrap"></div>
+                </div>
+            `;
+        }
+
+        main.innerHTML = bodyHtml;
+
+        if (activeQ === 'Q1') {
+            drawBarChart('chart-q1-bar', filtered, '22', ['#2563eb', '#0ea5e9', '#10b981']);
+            renderDayBoxes('stats-q1', filtered, 'Q1');
+            renderScorePieAndResponses('mapper-q1', filtered, true);
+        } else if (activeQ === 'Q2') {
+            drawBarChart('chart-q2-33', filtered, '33', ['#6366f1', '#0ea5e9', '#10b981']);
+            renderDayBoxes('stats-q2', filtered, 'Q2');
+            drawBarChart('chart-q2-32', filtered, '32', ['#f59e0b', '#0ea5e9', '#10b981']);
+        } else if (activeQ === 'Q3') {
+            drawBarChart('chart-q3-bar', filtered, '42', ['#10b981', '#0ea5e9', '#6366f1']);
+            renderDayBoxes('stats-q3', filtered, 'Q3');
+            renderScorePieAndResponses('mapper-q3', filtered, false);
+        } else if (activeQ === 'Q4') {
+            drawSlopeChart('chart-q4-slope', filtered);
+            renderDayBoxes('stats-q4', filtered, 'Q4');
+            renderMatrix();
+        }
+
+        renderConclusion(filtered);
+    }
+
+    function drawBarChart(canvasId, filtered, topic, palette) {
+        const el = document.getElementById(canvasId);
+        if (!el) return;
+        const keys = Object.keys(THEME_MAP[topic]);
+        const inst = new Chart(el.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: keys.map(k => THEME_MAP[topic][k]),
+                datasets: DATES.map((d, i) => {
+                    const c = countThemes(filtered.filter(r => r.date === d), topic);
+                    return { label: d, data: keys.map(k => c[k]), backgroundColor: palette[i] };
+                })
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+        chartInstances.push(inst);
+    }
+
+    function drawSlopeChart(canvasId, filtered) {
+        const el = document.getElementById(canvasId);
+        if (!el) return;
+        const palette = ['#2563eb', '#059669', '#d97706'];
+        const inst = new Chart(el.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: ['Round 1 開口前自信', 'Round 2 完成後滿意'],
+                datasets: DATES.map((d, i) => {
+                    const recs = filtered.filter(r => r.date === d);
+                    const h = meanField(recs, 'p2_heart');
+                    const s = meanField(recs, 'p4_sat');
+                    return {
+                        label: `${d} (n=${recs.length})`,
+                        data: [isNaN(h) ? null : Number(h.toFixed(2)), isNaN(s) ? null : Number(s.toFixed(2))],
+                        borderColor: palette[i],
+                        backgroundColor: palette[i],
+                        borderWidth: 2.5,
+                        pointRadius: 6
+                    };
+                })
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10, ticks: { stepSize: 2 } } } }
+        });
+        chartInstances.push(inst);
+    }
+
+    function renderDayBoxes(containerId, filtered, qType) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = DATES.map(d => {
+            const recs = filtered.filter(r => r.date === d);
+            const avgH = meanField(recs, 'p2_heart');
+            const avgS = meanField(recs, 'p4_sat');
+            if (!recs.length) return `<div class="day-box"><div class="day-box-head"><span>${d}</span><span>0 筆</span></div><div style="color:#9ca3af; font-size:11.5px;">無此日期紀錄</div></div>`;
+
+            let rows = '';
+            if (qType === 'Q1') {
+                const c = countThemes(recs, '22');
+                rows += `<div class="code-row"><span>2-1 自信均分</span><strong>${isNaN(avgH) ? '-' : avgH.toFixed(2)} / 10</strong></div>`;
+                Object.entries(c).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+                    rows += `<div class="code-row"><span>${THEME_MAP['22'][k]}</span><strong>${v}</strong></div>`;
+                });
+            } else if (qType === 'Q2') {
+                const c = countThemes(recs, '33');
+                Object.entries(c).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+                    rows += `<div class="code-row"><span>${THEME_MAP['33'][k]}</span><strong>${v}</strong></div>`;
+                });
+            } else if (qType === 'Q3') {
+                const c = countThemes(recs, '42');
+                const impCnt = recs.filter(r => r.improved).length;
+                rows += `<div class="code-row"><span>4-1 滿意均分</span><strong>${isNaN(avgS) ? '-' : avgS.toFixed(2)} / 10</strong></div>`;
+                rows += `<div class="code-row"><span>4-3 明確有進步</span><strong>${impCnt}/${recs.length} (${Math.round(impCnt / recs.length * 100)}%)</strong></div>`;
+                Object.entries(c).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+                    rows += `<div class="code-row"><span>${THEME_MAP['42'][k]}</span><strong>${v}</strong></div>`;
+                });
+            } else {
+                rows += `<div class="code-row"><span>Round 1 開口前自信</span><strong>${isNaN(avgH) ? '-' : avgH.toFixed(2)}</strong></div>`;
+                rows += `<div class="code-row"><span>Round 2 完成後滿意</span><strong>${isNaN(avgS) ? '-' : avgS.toFixed(2)}</strong></div>`;
+                const diff = (!isNaN(avgH) && !isNaN(avgS)) ? (avgS - avgH >= 0 ? `+${(avgS - avgH).toFixed(2)}` : (avgS - avgH).toFixed(2)) : '-';
+                rows += `<div class="code-row"><span>轉折幅度</span><strong>${diff}</strong></div>`;
+            }
+            return `<div class="day-box"><div class="day-box-head"><span>${d}</span><span>${recs.length} 筆</span></div>${rows}</div>`;
+        }).join('');
+    }
+
+    function renderScorePieAndResponses(containerId, filtered, isP2) {
+        destroyPieCharts();
+        const el = document.getElementById(containerId);
+        if (!el) return;
+
+        const field = isP2 ? 'p2_heart' : 'p4_sat';
+        const profiles = isP2 ? P2_SCORE_PROFILES : P4_SCORE_PROFILES;
+        const bands = isP2
+            ? [
+                { key: '1-3', label: '1～3 分', min: 1, max: 3 },
+                { key: '4-6', label: '4～6 分', min: 4, max: 6 },
+                { key: '7-8', label: '7～8 分', min: 7, max: 8 },
+                { key: '9-10', label: '9～10 分', min: 9, max: 10 }
+            ]
+            : [
+                { key: '1-4', label: '1～4 分', min: 1, max: 4 },
+                { key: '5-6', label: '5～6 分', min: 5, max: 6 },
+                { key: '7-8', label: '7～8 分', min: 7, max: 8 },
+                { key: '9-10', label: '9～10 分', min: 9, max: 10 }
+            ];
+
+        if (!bands.some(b => b.key === selectedScoreBand)) selectedScoreBand = '7-8';
+        const band = bands.find(b => b.key === selectedScoreBand);
+        const prof = profiles[band.key];
+
+        const btnsHtml = bands.map(b => {
+            const cnt = filtered.filter(r => !isNaN(r[field]) && r[field] >= b.min && r[field] <= b.max).length;
+            return `<button type="button" class="score-pill-btn ${selectedScoreBand === b.key ? 'active' : ''}" onclick="updateScoreBandLocal('${containerId}', '${b.key}', ${isP2})">${b.label} (${cnt})</button>`;
+        }).join('');
+
+        const pieCardsHtml = DATES.map((d, idx) => {
+            const dayRecs = filtered.filter(r => r.date === d && !isNaN(r[field]));
+            const selCnt = dayRecs.filter(r => r[field] >= band.min && r[field] <= band.max).length;
+            const pct = dayRecs.length ? Math.round(selCnt / dayRecs.length * 100) : 0;
+            return `
+                <div class="pie-card">
+                    <div class="pie-card-head">
+                        <span>${d}（${band.label}：${selCnt}/${dayRecs.length}）</span>
+                        <span style="color:var(--blue);">${pct}%</span>
+                    </div>
+                    <div class="pie-canvas-wrap"><canvas id="${containerId}-pie-${idx}"></canvas></div>
+                </div>
+            `;
+        }).join('');
+
+        const respColsHtml = DATES.map(d => {
+            const dayMatched = filtered.filter(r => r.date === d && !isNaN(r[field]) && r[field] >= band.min && r[field] <= band.max);
+            const itemsHtml = dayMatched.length
+                ? dayMatched.map(r => {
+                    const ans = isP2
+                        ? (r.i22 || '無')
+                        : `策略：${r.i42 || '-'} ／ 進步：${r.i43 || '-'}`;
+                    return `
+                        <div class="resp-item">
+                            <div class="resp-who">${r.studentId} ${r.name}（${r[field]}分）</div>
+                            <div>${ans}</div>
+                        </div>
+                    `;
+                }).join('')
+                : `<div style="font-size:11.5px; color:#9ca3af;">此日期無此分數段回答</div>`;
+
+            return `
+                <div class="resp-date-col">
+                    <div class="resp-date-head"><span>${d} 同學回答</span><span>${dayMatched.length} 筆</span></div>
+                    ${itemsHtml}
+                </div>
+            `;
+        }).join('');
+
+        el.innerHTML = `
+            <div class="score-btn-group">${btnsHtml}</div>
+            <div class="profile-banner">
+                <div class="profile-title">${prof.label}</div>
+                <div class="profile-desc">${prof.pattern}</div>
+            </div>
+            <div class="pie-grid">${pieCardsHtml}</div>
+            <div class="score-responses-section">
+                <div class="score-responses-title">
+                    <span>${band.label} 對應的各日期同學回答</span>
+                    <span class="vb-meta">${isP2 ? '2-2 錄音狀況' : '4-2 改進策略與 4-3 進步評估'}</span>
+                </div>
+                <div class="resp-date-grid">${respColsHtml}</div>
+            </div>
+        `;
+
+        const colors = ['#f87171', '#fbbf24', '#34d399', '#3b82f6'];
+        DATES.forEach((d, idx) => {
+            const canvas = document.getElementById(`${containerId}-pie-${idx}`);
+            if (!canvas) return;
+            const dayRecs = filtered.filter(r => r.date === d && !isNaN(r[field]));
+            const counts = bands.map(b => dayRecs.filter(r => r[field] >= b.min && r[field] <= b.max).length);
+            const pieInst = new Chart(canvas.getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: bands.map(b => b.label),
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: colors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
+                }
+            });
+            pieChartInstances.push(pieInst);
+        });
+    }
+
+    function updateScoreBandLocal(containerId, bandKey, isP2) {
+        selectedScoreBand = bandKey;
+        renderScorePieAndResponses(containerId, getFiltered(), isP2);
+    }
+
+    function renderMatrix() {
+        const wrap = document.getElementById('matrixWrap');
+        if (!wrap) return;
+        const selectedKey = document.getElementById('studentSelect').value;
+        const students = new Map();
+        records.forEach(r => {
+            const k = `${r.studentId}|${r.name}`;
+            if (!(r.studentId || r.name)) return;
+            if (!students.has(k)) students.set(k, { key: k, label: `${r.studentId} ${r.name}`.trim(), byD: {} });
+            const b = students.get(k).byD[r.date] || { h: [], s: [] };
+            if (!isNaN(r.p2_heart)) b.h.push(r.p2_heart);
+            if (!isNaN(r.p4_sat)) b.s.push(r.p4_sat);
+            students.get(k).byD[r.date] = b;
+        });
+
+        const styleFor = (v) => {
+            if (v === null || isNaN(v)) return 'background:#f9fafb; color:#9ca3af;';
+            if (v <= 3) return 'background:#fee2e2; color:#991b1b;';
+            if (v <= 5) return 'background:#fef3c7; color:#92400e;';
+            if (v <= 7) return 'background:#d1fae5; color:#065f46;';
+            return 'background:#059669; color:#ffffff;';
+        };
+        const avgArr = (arr) => arr && arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
+
+        let html = `<table class="m-table"><thead><tr><th rowspan="2">學生</th><th colspan="2">11/25</th><th colspan="2">12/02</th><th colspan="2">12/09</th></tr><tr><th>Round 1 自信</th><th>Round 2 滿意</th><th>Round 1 自信</th><th>Round 2 滿意</th><th>Round 1 自信</th><th>Round 2 滿意</th></tr></thead><tbody>`;
+        students.forEach(st => {
+            const hl = (selectedKey !== 'ALL' && selectedKey === st.key) ? 'highlight-row' : '';
+            html += `<tr class="${hl}"><td class="name-cell">${st.label}</td>`;
+            DATES.forEach(d => {
+                const b = st.byD[d];
+                const hv = b ? avgArr(b.h) : null;
+                const sv = b ? avgArr(b.s) : null;
+                html += `<td style="${styleFor(hv)}">${hv === null ? '-' : hv}</td><td style="${styleFor(sv)}">${sv === null ? '-' : sv}</td>`;
+            });
+            html += `</tr>`;
+        });
+        html += `</tbody></table>`;
+        wrap.innerHTML = html;
+    }
+
+    function renderConclusion(filtered) {
+        document.getElementById('concKicker').textContent = `Conclusion · ${activeQ}`;
+        const hEl = document.getElementById('concHeadline');
+        const bEl = document.getElementById('concBody');
+
+        if (!filtered.length) {
+            hEl.textContent = '尚未載入資料';
+            bEl.textContent = '請匯入 CSV 或 Excel 檔案。';
+            return;
+        }
+
+        const d25 = filtered.filter(r => r.date === '11/25');
+        const d02 = filtered.filter(r => r.date === '12/02');
+        const h25 = meanField(d25, 'p2_heart');
+        const h02 = meanField(d02, 'p2_heart');
+
+        if (activeQ === 'Q1') {
+            hEl.textContent = (!isNaN(h25) && !isNaN(h02)) ? `自信均分由 ${h25.toFixed(2)} 升至 ${h02.toFixed(2)}` : '自信分數與錄音描述階層明顯';
+            bEl.textContent = '11/25 以 4～6 分與 7～8 分為主；12/02 則轉為 7～8 分占多數，錄音狀況多集中在詞彙檢索、細節描述與禁用詞繞字。';
+        } else if (activeQ === 'Q2') {
+            hEl.textContent = 'Round 2 焦點在「補細節」與「換句話說」';
+            bEl.textContent = '看到 Round 1 生成圖的辨識或細節落差後，同學在 Round 2 明顯增加細節描述與調整流暢發音。';
+        } else if (activeQ === 'Q3') {
+            const impAll = filtered.filter(r => r.improved).length;
+            hEl.textContent = `明確表示有進步占 ${Math.round(impAll / filtered.length * 100)}%`;
+            bEl.textContent = '滿意度集中在中高分區，改進策略多圍繞觀察細節、規劃架構、詞彙改述與放慢語速咬字。';
+        } else {
+            hEl.textContent = 'Round 1 → Round 2 完成後滿意度高於練習前';
+            bEl.textContent = '從 Round 1 開口前自信到 Round 2 完成後滿意，各日期均呈現正向拉升，顯示回饋與修正有助提升達成感。';
+        }
+    }
+
+    function loadSampleData() {
+        const sample = [
+            { '時間戳記': '2026/11/25 下午 4:03:19', '學號 Student ID': '41371211H', '姓名 Name': '周怡辰', '2-1': 8, '2-2': '無', '3-2': '無', '3-3': '會講的詞彙更多了', '4-1': 8, '4-2': '先認真思考再回答', '4-3': '有，語句更順暢' },
+            { '時間戳記': '2026/11/25 下午 4:13:17', '學號 Student ID': '41371204H', '姓名 Name': '李雅郁', '2-1': 5, '2-2': '容易被違禁詞帶走，要花時間想一下怎麼避開不能講到的詞', '3-2': '看起來AI生成圖大致和原圖差不多，但細節可以再加強', '3-3': '講的更自信，更知道怎麼描述圖片', '4-1': 6, '4-2': '多描述周邊事物', '4-3': '有，第二次更注重細節了' },
+            { '時間戳記': '2026/12/02 下午 3:57:23', '學號 Student ID': '41371211H', '姓名 Name': '周怡辰', '2-1': 8, '2-2': '不知道打氣的英文是什麼', '3-2': '把輪子聽錯了', '3-3': '有把輪胎 充氣講出來', '4-1': 8, '4-2': '花多一點心力在發音上', '4-3': '生成的圖片比上次更加精確' },
+            { '時間戳記': '2026/12/02 下午 4:13:51', '學號 Student ID': '41371204H', '姓名 Name': '李雅郁', '2-1': 6, '2-2': '想不起單字怎麼說，容易卡住，也有講出禁止單字 bicycle', '3-2': '系統把文法聽錯導致畫面意思走樣，打氣筒也畫成油桶', '3-3': '成功避開所有禁止字，用輪胎變軟與上下推打氣筒來換句話說', '4-1': 8, '4-2': '多觀察背景環境與人物表情，放慢語速咬字清楚', '4-3': '這一次的口說表現明顯進步許多，語句更流暢，圖片也更加精確' }
+        ];
+        records = sample.map(mapRow).filter(r => DATES.includes(r.date));
+        populateStudents();
+        renderWorkspace();
+    }
+
+    renderSidebarQuestions();
+    renderWorkspace();
+</script>
+</body>
+</html>
